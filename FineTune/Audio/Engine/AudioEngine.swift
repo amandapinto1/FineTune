@@ -656,6 +656,20 @@ final class AudioEngine {
         volumeState.getVolume(for: app.id)
     }
 
+    /// Sets the master gain and immediately reapplies it to every active process tap.
+    func setGlobalVolume(to volume: Float) {
+        volumeState.setGlobalVolume(to: volume)
+        for tap in taps.values {
+            tap.volume = effectiveVolume(for: tap.app.id, deviceUIDs: tap.currentDeviceUIDs)
+            if settingsManager.appSettings.loudnessCompensationEnabled {
+                tap.updateLoudnessCompensation(
+                    volume: effectiveLoudnessVolume(for: tap),
+                    enabled: true
+                )
+            }
+        }
+    }
+
     // MARK: - Boost
 
     func setBoost(for app: AudioApp, to boost: BoostLevel) {
@@ -675,7 +689,9 @@ final class AudioEngine {
     /// device's software gain; multi-destination routing keeps `appGain` alone
     /// because per-device software gain has no unambiguous meaning across fan-out.
     private func effectiveVolume(for pid: pid_t, deviceUIDs: [String]? = nil) -> Float {
-        let appGain = volumeState.getVolume(for: pid) * volumeState.getBoost(for: pid).rawValue
+        let appGain = volumeState.getVolume(for: pid)
+            * volumeState.getBoost(for: pid).rawValue
+            * volumeState.globalVolume
 
         guard let resolvedUIDs = deviceUIDs, resolvedUIDs.count == 1,
               let primaryUID = resolvedUIDs.first,
@@ -691,7 +707,7 @@ final class AudioEngine {
     /// Does not include boost (intentional amplification beyond reference).
     /// The compensator's phon estimation clamps to [0,1] so values > 1 are treated as reference.
     private func effectiveLoudnessVolume(for tap: any ProcessTapControlling) -> Float {
-        tap.currentDeviceVolume * volumeState.getVolume(for: tap.app.id)
+        tap.currentDeviceVolume * volumeState.getVolume(for: tap.app.id) * volumeState.globalVolume
     }
 
     private func applyTapOutputState(to tap: any ProcessTapControlling, for pid: pid_t, deviceUIDs: [String]? = nil) {
