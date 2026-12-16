@@ -23,9 +23,21 @@ final class VolumeState {
     /// Single source of truth for per-app audio state
     private var states: [pid_t: AppAudioState] = [:]
     private let settingsManager: SettingsManager?
+    private static let globalVolumeDefaultsKey = "FineTune.globalVolume"
+
+    /// Master gain applied after each app's individual volume and boost.
+    private(set) var globalVolume: Float
 
     init(settingsManager: SettingsManager? = nil) {
         self.settingsManager = settingsManager
+        self.globalVolume = min(max(UserDefaults.standard.object(forKey: Self.globalVolumeDefaultsKey) as? Float ?? 1.0, 0.0), 1.0)
+    }
+
+    func setGlobalVolume(to volume: Float) {
+        let clampedVolume = min(max(volume, 0.0), 1.0)
+        guard globalVolume != clampedVolume else { return }
+        globalVolume = clampedVolume
+        UserDefaults.standard.set(clampedVolume, forKey: Self.globalVolumeDefaultsKey)
     }
 
     // MARK: - Volume
