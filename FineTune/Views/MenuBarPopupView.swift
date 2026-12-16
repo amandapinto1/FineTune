@@ -336,6 +336,8 @@ struct MenuBarPopupView: View {
             // Devices section (tabbed: Output / Input)
             devicesSection
 
+            globalVolumeSection
+
             Divider()
                 .padding(.vertical, DesignTokens.Spacing.xs)
 
@@ -381,6 +383,32 @@ struct MenuBarPopupView: View {
                 .accessibilityLabel("Quit FineTune")
                 .help("Quit FineTune (⌘Q)")
             }
+        }
+    }
+
+    // MARK: - Global Volume
+
+    private var globalVolumeSection: some View {
+        VStack(alignment: .leading, spacing: DesignTokens.Spacing.xs) {
+            HStack(spacing: DesignTokens.Spacing.xs) {
+                Image(systemName: "speaker.wave.2.fill")
+                    .foregroundStyle(DesignTokens.Colors.textSecondary)
+                Text("Global Volume")
+                    .font(.system(size: 12, weight: .medium))
+                Spacer()
+                Text("\(Int((audioEngine.volumeState.globalVolume * 100).rounded()))%")
+                    .font(.system(size: 12, weight: .medium).monospacedDigit())
+                    .foregroundStyle(DesignTokens.Colors.textSecondary)
+            }
+
+            Slider(
+                value: Binding(
+                    get: { audioEngine.volumeState.globalVolume },
+                    set: { audioEngine.setGlobalVolume(to: $0) }
+                ),
+                in: 0...1
+            )
+            .accessibilityLabel("Global Volume")
         }
     }
 
